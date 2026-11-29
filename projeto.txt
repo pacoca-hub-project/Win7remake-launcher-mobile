@@ -1,0 +1,1572 @@
+=== FILE: settings.gradle ===
+pluginManagement {
+    repositories { google(); mavenCentral(); gradlePluginPortal() }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories { google(); mavenCentral() }
+}
+rootProject.name = "Win7Launcher"
+include ':app'
+=== FILE: build.gradle ===
+plugins {
+    id 'com.android.application' version '8.5.2' apply false
+    id 'org.jetbrains.kotlin.android' version '1.9.24' apply false
+}
+=== FILE: gradle.properties ===
+org.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8
+android.useAndroidX=true
+android.nonTransitiveRClass=true
+kotlin.code.style=official
+=== FILE: app/build.gradle ===
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+android {
+    namespace 'com.win7.launcher'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.win7.launcher'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = '17' }
+}
+=== FILE: app/src/main/AndroidManifest.xml ===
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+    </queries>
+    <application
+        android:allowBackup="false"
+        android:label="Windows 7 Launcher"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:stateNotNeeded="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
+=== FILE: app/src/main/assets/wallpaper.b64 ===
+
+=== FILE: app/src/main/java/com/win7/launcher/Util.kt ===
+package com.win7.launcher
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.drawable.GradientDrawable
+import android.view.ViewGroup
+import android.widget.FrameLayout
+
+const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
+const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
+
+fun k(v: Number): Int = v.toInt()
+fun Context.dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()
+fun mm() = FrameLayout.LayoutParams(MATCH, MATCH)
+
+fun glass(top: Int, bottom: Int, radius: Float, stroke: Int = 0, strokeW: Int = 1): GradientDrawable {
+    val g = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(top, bottom))
+    g.cornerRadius = radius
+    if (stroke != 0) g.setStroke(strokeW, stroke)
+    return g
+}
+
+object Win7Icons {
+    fun make(kind: String, s: Int): Bitmap {
+        val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val f = s / 100f
+
+        fun rr(l: Float, t: Float, r: Float, b: Float, rad: Float, c1: Int, c2: Int = c1, stroke: Int = 0) {
+            p.style = Paint.Style.FILL
+            p.shader = LinearGradient(0f, t * f, 0f, b * f, c1, c2, Shader.TileMode.CLAMP)
+            val rect = RectF(l * f, t * f, r * f, b * f)
+            c.drawRoundRect(rect, rad * f, rad * f, p)
+            if (stroke != 0) {
+                p.shader = null
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = f * 1.5f
+                p.color = stroke
+                c.drawRoundRect(rect, rad * f, rad * f, p)
+            }
+            p.shader = null
+            p.style = Paint.Style.FILL
+        }
+
+        fun folder() {
+            rr(8f, 20f, 44f, 34f, 3f, k(0xFFF3D77A), k(0xFFD9A93A), k(0xFFB98524))
+            rr(8f, 30f, 92f, 86f, 5f, k(0xFFFBE9A6), k(0xFFE0A93B), k(0xFFB98524))
+        }
+
+        when (kind) {
+            "computer" -> {
+                rr(8f, 12f, 92f, 68f, 6f, k(0xFFD5DEE8), k(0xFF6B7C93), k(0xFF3A4757))
+                rr(14f, 18f, 86f, 62f, 3f, k(0xFF7CC8FF), k(0xFF0A55A8))
+                p.color = k(0x44FFFFFF)
+                c.drawPath(Path().apply {
+                    moveTo(14f * f, 18f * f); lineTo(60f * f, 18f * f); lineTo(14f * f, 50f * f); close()
+                }, p)
+                rr(42f, 68f, 58f, 80f, 2f, k(0xFF8996A8), k(0xFF4B586A))
+                rr(24f, 80f, 76f, 90f, 4f, k(0xFFE8EDF3), k(0xFF8190A6), k(0xFF4B586A))
+            }
+            "bin" -> {
+                val path = Path().apply {
+                    moveTo(24f * f, 30f * f); lineTo(76f * f, 30f * f); lineTo(70f * f, 90f * f); lineTo(30f * f, 90f * f); close()
+                }
+                p.shader = LinearGradient(0f, 30f * f, 0f, 90f * f, k(0xDDE6F2FF), k(0xDD7FA0C8), Shader.TileMode.CLAMP)
+                c.drawPath(path, p)
+                p.shader = null
+                p.style = Paint.Style.STROKE; p.strokeWidth = f * 1.5f; p.color = k(0xFF52688A)
+                c.drawPath(path, p)
+                p.style = Paint.Style.FILL
+                rr(18f, 22f, 82f, 30f, 3f, k(0xFFD7DFEA), k(0xFF8A99AE), k(0xFF52688A))
+                rr(40f, 13f, 60f, 22f, 3f, k(0xFFB8C4D4), k(0xFF7F8EA4))
+                p.color = k(0xFF3BA64A)
+                c.drawPath(Path().apply {
+                    moveTo(50f * f, 44f * f); lineTo(64f * f, 70f * f); lineTo(36f * f, 70f * f); close()
+                }, p)
+            }
+            "folder" -> folder()
+            "docs" -> {
+                rr(24f, 10f, 74f, 62f, 2f, k(0xFFFFFFFF), k(0xFFD5DCE6), k(0xFF8A99AE))
+                p.color = k(0xFF8A99AE)
+                for (i in 0 until 4) c.drawRect(32f * f, (20f + i * 9f) * f, 66f * f, (22f + i * 9f) * f, p)
+                folder()
+            }
+            "pics" -> {
+                folder()
+                rr(28f, 44f, 72f, 76f, 2f, k(0xFF7CC8FF), k(0xFF2A74C8), k(0xFFFFFFFF))
+                p.color = k(0xFF3BA64A)
+                c.drawPath(Path().apply {
+                    moveTo(28f * f, 76f * f); lineTo(44f * f, 56f * f); lineTo(58f * f, 76f * f); close()
+                }, p)
+                p.color = k(0xFFFFE066)
+                c.drawCircle(62f * f, 52f * f, 4f * f, p)
+            }
+            "music" -> {
+                folder()
+                p.color = k(0xFF1F5FA8)
+                c.drawCircle(40f * f, 74f * f, 7f * f, p)
+                c.drawCircle(62f * f, 70f * f, 7f * f, p)
+                c.drawRect(44f * f, 46f * f, 47f * f, 74f * f, p)
+                c.drawRect(66f * f, 42f * f, 69f * f, 70f * f, p)
+                c.drawRect(44f * f, 42f * f, 69f * f, 49f * f, p)
+            }
+            "net" -> {
+                val cx = 50f * f; val cy = 50f * f; val r = 40f * f
+                p.shader = RadialGradient(cx - 10f * f, cy - 12f * f, r * 1.3f, k(0xFF9DE0FF), k(0xFF0B4FA0), Shader.TileMode.CLAMP)
+                c.drawCircle(cx, cy, r, p)
+                p.shader = null
+                c.save()
+                c.clipPath(Path().apply { addCircle(cx, cy, r, Path.Direction.CW) })
+                p.color = k(0xFF4CAF50)
+                c.drawOval(RectF(28f * f, 24f * f, 52f * f, 50f * f), p)
+                c.drawOval(RectF(52f * f, 48f * f, 80f * f, 74f * f), p)
+                c.drawOval(RectF(30f * f, 60f * f, 46f * f, 80f * f), p)
+                c.restore()
+                p.style = Paint.Style.STROKE; p.strokeWidth = f * 2f; p.color = k(0x88FFFFFF)
+                c.drawCircle(cx, cy, r, p)
+                c.drawOval(RectF(cx - r * 0.45f, cy - r, cx + r * 0.45f, cy + r), p)
+                c.drawLine(cx - r, cy, cx + r, cy, p)
+                p.style = Paint.Style.FILL
+            }
+            "panel" -> {
+                for (i in 0 until 8) {
+                    c.save(); c.rotate(i * 45f, 50f * f, 50f * f)
+                    rr(43f, 10f, 57f, 30f, 3f, k(0xFFC9D3DF), k(0xFF7C8CA2))
+                    c.restore()
+                }
+                p.shader = LinearGradient(0f, 20f * f, 0f, 80f * f, k(0xFFE4EBF3), k(0xFF7C8CA2), Shader.TileMode.CLAMP)
+                c.drawCircle(50f * f, 50f * f, 30f * f, p)
+                p.shader = null
+                p.color = k(0xFF2B6FBF)
+                c.drawCircle(50f * f, 50f * f, 13f * f, p)
+            }
+            "user" -> {
+                rr(2f, 2f, 98f, 98f, 12f, k(0xFF8FD3FF), k(0xFF1F78C8), k(0xFFFFFFFF))
+                p.color = k(0xFFEAF4FF)
+                c.drawCircle(50f * f, 38f * f, 17f * f, p)
+                c.drawOval(RectF(20f * f, 58f * f, 80f * f, 120f * f), p)
+            }
+            "bt" -> {
+                rr(30f, 36f, 70f, 80f, 6f, k(0xFFE8EDF3), k(0xFF8190A6), k(0xFF4B586A))
+                rr(36f, 16f, 64f, 40f, 3f, k(0xFFFFFFFF), k(0xFFC9D3DF), k(0xFF8190A6))
+                rr(38f, 60f, 62f, 72f, 2f, k(0xFF2A74C8), k(0xFF0A55A8))
+            }
+            "def" -> {
+                p.shader = RadialGradient(50f * f, 40f * f, 50f * f, k(0xFF9BE59B), k(0xFF1B7A2B), Shader.TileMode.CLAMP)
+                c.drawCircle(50f * f, 50f * f, 40f * f, p)
+                p.shader = null
+                p.style = Paint.Style.STROKE; p.strokeWidth = f * 9f; p.color = Color_WHITE
+                p.strokeCap = Paint.Cap.ROUND
+                c.drawLine(30f * f, 52f * f, 44f * f, 66f * f, p)
+                c.drawLine(44f * f, 66f * f, 72f * f, 34f * f, p)
+                p.style = Paint.Style.FILL
+            }
+            else -> {
+                p.shader = RadialGradient(50f * f, 40f * f, 50f * f, k(0xFF9DE0FF), k(0xFF0B4FA0), Shader.TileMode.CLAMP)
+                c.drawCircle(50f * f, 50f * f, 40f * f, p)
+                p.shader = null
+                p.color = Color_WHITE
+                p.textAlign = Paint.Align.CENTER
+                p.textSize = 54f * f
+                c.drawText("?", 50f * f, 70f * f, p)
+            }
+        }
+        return bmp
+    }
+    private const val Color_WHITE = -1
+}
+=== FILE: app/src/main/java/com/win7/launcher/Views.kt ===
+package com.win7.launcher
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.Bitmap
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
+import android.os.Handler
+import android.os.Looper
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import java.util.Calendar
+import kotlin.math.cos
+import kotlin.math.sin
+
+class WallpaperView(c: Context) : View(c) {
+    private var bmp: Bitmap? = null
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    fun setImage(b: Bitmap?) { bmp = b; invalidate() }
+
+    override fun onDraw(cv: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val b = bmp
+        if (b != null) {
+            val s = maxOf(w / b.width, h / b.height)
+            val dw = b.width * s; val dh = b.height * s
+            cv.drawBitmap(b, null, RectF((w - dw) / 2, (h - dh) / 2, (w + dw) / 2, (h + dh) / 2), p)
+            return
+        }
+        p.style = Paint.Style.FILL
+        p.shader = LinearGradient(0f, 0f, w, h,
+            intArrayOf(k(0xFF03172E), k(0xFF0B4F8F), k(0xFF2E9BDE), k(0xFF7FD0F5)),
+            floatArrayOf(0f, 0.4f, 0.75f, 1f), Shader.TileMode.CLAMP)
+        cv.drawRect(0f, 0f, w, h, p)
+        val cx = w * 0.72f; val cy = h * 0.62f; val rad = maxOf(w, h) * 1.1f
+        p.shader = RadialGradient(cx, cy, rad, intArrayOf(k(0x66FFFFFF), k(0x00FFFFFF)), null, Shader.TileMode.CLAMP)
+        val path = Path()
+        for (i in 0 until 16) {
+            val a1 = Math.toRadians(-200.0 + i * 24.0)
+            val a2 = a1 + Math.toRadians(7.0 + (i % 3) * 3.0)
+            path.reset()
+            path.moveTo(cx, cy)
+            path.lineTo(cx + (rad * cos(a1)).toFloat(), cy + (rad * sin(a1)).toFloat())
+            path.lineTo(cx + (rad * cos(a2)).toFloat(), cy + (rad * sin(a2)).toFloat())
+            path.close()
+            cv.drawPath(path, p)
+        }
+        val gr = maxOf(w, h) * 0.5f
+        p.shader = RadialGradient(cx, cy, gr, intArrayOf(k(0xAAFFFFFF), k(0x00FFFFFF)), null, Shader.TileMode.CLAMP)
+        cv.drawCircle(cx, cy, gr, p)
+        p.shader = null
+    }
+}
+
+class AnalogClockView(c: Context) : View(c) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val h = Handler(Looper.getMainLooper())
+    private val tick = object : Runnable {
+        override fun run() { invalidate(); h.postDelayed(this, 1000) }
+    }
+
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); h.post(tick) }
+    override fun onDetachedFromWindow() { super.onDetachedFromWindow(); h.removeCallbacks(tick) }
+
+    private fun hand(cv: Canvas, cx: Float, cy: Float, deg: Double, len: Float, w: Float, col: Int) {
+        val a = Math.toRadians(deg)
+        p.style = Paint.Style.STROKE; p.color = col; p.strokeWidth = w; p.strokeCap = Paint.Cap.ROUND
+        cv.drawLine(cx, cy, cx + (len * sin(a)).toFloat(), cy - (len * cos(a)).toFloat(), p)
+    }
+
+    override fun onDraw(cv: Canvas) {
+        val s = minOf(width, height).toFloat()
+        val cx = width / 2f; val cy = height / 2f; val r = s / 2f - 2f
+        p.style = Paint.Style.FILL
+        p.shader = LinearGradient(cx, cy - r, cx, cy + r, k(0xFF8A98A8), k(0xFF0F1720), Shader.TileMode.CLAMP)
+        cv.drawCircle(cx, cy, r, p)
+        p.shader = RadialGradient(cx, cy - r * 0.3f, r, k(0xFFFFFFFF), k(0xFFC4D2E2), Shader.TileMode.CLAMP)
+        cv.drawCircle(cx, cy, r * 0.9f, p)
+        p.shader = null
+        p.style = Paint.Style.STROKE; p.color = k(0xFF1B2A3A); p.strokeCap = Paint.Cap.ROUND
+        for (i in 0 until 12) {
+            val a = Math.toRadians(i * 30.0)
+            val big = i % 3 == 0
+            p.strokeWidth = if (big) s * 0.025f else s * 0.012f
+            val r1 = r * 0.80f; val r2 = r * (if (big) 0.64f else 0.70f)
+            cv.drawLine(cx + (r1 * sin(a)).toFloat(), cy - (r1 * cos(a)).toFloat(),
+                cx + (r2 * sin(a)).toFloat(), cy - (r2 * cos(a)).toFloat(), p)
+        }
+        val cal = Calendar.getInstance()
+        val sec = cal.get(Calendar.SECOND)
+        val min = cal.get(Calendar.MINUTE) + sec / 60f
+        val hr = cal.get(Calendar.HOUR) + min / 60f
+        hand(cv, cx, cy, hr * 30.0, r * 0.45f, s * 0.045f, k(0xFF101820))
+        hand(cv, cx, cy, min * 6.0, r * 0.68f, s * 0.03f, k(0xFF101820))
+        hand(cv, cx, cy, sec * 6.0, r * 0.75f, s * 0.012f, k(0xFFD62828))
+        p.style = Paint.Style.FILL; p.color = k(0xFFD62828)
+        cv.drawCircle(cx, cy, s * 0.03f, p)
+    }
+}
+
+class MonthView(c: Context) : View(c) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val cal: Calendar = Calendar.getInstance().apply { set(Calendar.DAY_OF_MONTH, 1) }
+    private val names = arrayOf("Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+        "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro")
+    private val wd = arrayOf("D", "S", "T", "Q", "Q", "S", "S")
+
+    override fun onDraw(cv: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val hd = h / 8f
+        p.style = Paint.Style.FILL; p.textAlign = Paint.Align.CENTER
+        p.setShadowLayer(2f, 0f, 1f, Color.BLACK)
+        p.color = Color.WHITE; p.textSize = hd * 0.55f; p.isFakeBoldText = true
+        cv.drawText(names[cal.get(Calendar.MONTH)] + " " + cal.get(Calendar.YEAR), w / 2, hd * 0.7f, p)
+        cv.drawText("◂", w * 0.07f, hd * 0.7f, p)
+        cv.drawText("▸", w * 0.93f, hd * 0.7f, p)
+        p.isFakeBoldText = false; p.textSize = hd * 0.5f; p.color = k(0xFFBFDFFF)
+        val cw = w / 7f
+        for (i in 0 until 7) cv.drawText(wd[i], cw * i + cw / 2, hd * 1.7f, p)
+        val first = cal.clone() as Calendar
+        first.set(Calendar.DAY_OF_MONTH, 1)
+        val offset = first.get(Calendar.DAY_OF_WEEK) - 1
+        val days = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+        val now = Calendar.getInstance()
+        val isNowMonth = now.get(Calendar.YEAR) == cal.get(Calendar.YEAR) && now.get(Calendar.MONTH) == cal.get(Calendar.MONTH)
+        for (d in 1..days) {
+            val idx = offset + d - 1
+            val col = idx % 7; val row = idx / 7
+            if (isNowMonth && d == now.get(Calendar.DAY_OF_MONTH)) {
+                p.clearShadowLayer()
+                val g = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(k(0xFF6DB6F2), k(0xFF1C5FA8)))
+                g.cornerRadius = 6f; g.setStroke(2, Color.WHITE)
+                g.setBounds((cw * col + 2).toInt(), (hd * (2 + row) + 2).toInt(), (cw * (col + 1) - 2).toInt(), (hd * (3 + row) - 2).toInt())
+                g.draw(cv)
+                p.setShadowLayer(2f, 0f, 1f, Color.BLACK)
+            }
+            p.color = if (col == 0) k(0xFFFFA8A8) else Color.WHITE
+            cv.drawText(d.toString(), cw * col + cw / 2, hd * (2 + row) + hd * 0.68f, p)
+        }
+        p.clearShadowLayer()
+    }
+
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        val inHeader = e.y < height / 8f
+        if (e.actionMasked == MotionEvent.ACTION_DOWN) return inHeader
+        if (e.actionMasked == MotionEvent.ACTION_UP && inHeader) {
+            when {
+                e.x < width / 3f -> cal.add(Calendar.MONTH, -1)
+                e.x > width * 2f / 3f -> cal.add(Calendar.MONTH, 1)
+                else -> { cal.timeInMillis = System.currentTimeMillis(); cal.set(Calendar.DAY_OF_MONTH, 1) }
+            }
+            invalidate()
+        }
+        return true
+    }
+}
+
+class MeterView(c: Context) : View(c) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var ram = 0
+    private var bat = 0
+
+    fun set(r: Int, b: Int) { ram = r.coerceIn(0, 100); bat = b.coerceIn(0, 100); invalidate() }
+
+    override fun onDraw(cv: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val r = minOf(w * 0.21f, h * 0.5f)
+        dial(cv, w * 0.25f, h * 0.55f, r, ram, "RAM")
+        dial(cv, w * 0.75f, h * 0.55f, r, bat, "BATERIA")
+    }
+
+    private fun dial(cv: Canvas, cx: Float, cy: Float, r: Float, v: Int, label: String) {
+        val oval = RectF(cx - r, cy - r, cx + r, cy + r)
+        p.style = Paint.Style.STROKE; p.strokeWidth = r * 0.28f; p.strokeCap = Paint.Cap.BUTT
+        p.color = k(0x44FFFFFF)
+        cv.drawArc(oval, 180f, 180f, false, p)
+        p.color = when {
+            v < 60 -> k(0xFF6FD04B)
+            v < 85 -> k(0xFFF2C94C)
+            else -> k(0xFFE5533D)
+        }
+        cv.drawArc(oval, 180f, 180f * v / 100f, false, p)
+        val a = Math.toRadians(180.0 + 180.0 * v / 100.0)
+        p.strokeWidth = r * 0.07f; p.color = Color.WHITE; p.strokeCap = Paint.Cap.ROUND
+        cv.drawLine(cx, cy, cx + (r * 0.8f * cos(a)).toFloat(), cy + (r * 0.8f * sin(a)).toFloat(), p)
+        p.style = Paint.Style.FILL
+        cv.drawCircle(cx, cy, r * 0.09f, p)
+        p.textAlign = Paint.Align.CENTER; p.textSize = r * 0.42f
+        p.setShadowLayer(2f, 0f, 1f, Color.BLACK)
+        cv.drawText("$v%", cx, cy + r * 0.55f, p)
+        p.textSize = r * 0.3f
+        cv.drawText(label, cx, cy + r * 0.95f, p)
+        p.clearShadowLayer()
+    }
+}
+
+class OrbView(c: Context) : View(c) {
+    var active = false
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    init { isClickable = true }
+
+    override fun drawableStateChanged() { super.drawableStateChanged(); invalidate() }
+
+    override fun onDraw(cv: Canvas) {
+        val cx = width / 2f; val cy = height / 2f
+        val r = minOf(width, height) / 2f - 4f
+        p.style = Paint.Style.FILL
+        if (active || isPressed) {
+            p.shader = RadialGradient(cx, cy, r * 1.15f, intArrayOf(k(0xCC9CFF9C), k(0x00FFFFFF)), null, Shader.TileMode.CLAMP)
+            cv.drawCircle(cx, cy, r * 1.15f, p)
+        }
+        p.shader = RadialGradient(cx, cy + r * 0.35f, r * 1.1f,
+            intArrayOf(k(0xFF8FD3FF), k(0xFF1F78C8), k(0xFF0A2F6B)), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+        cv.drawCircle(cx, cy, r, p)
+        p.shader = null
+        p.style = Paint.Style.STROKE; p.strokeWidth = 3f; p.color = k(0xCCFFFFFF)
+        cv.drawCircle(cx, cy, r, p)
+        p.style = Paint.Style.FILL
+        val sp = Path()
+        val big = r * 0.5f; val small = r * 0.12f
+        for (i in 0 until 8) {
+            val a = Math.toRadians(i * 45.0 - 90.0)
+            val rad = if (i % 2 == 0) big else small
+            val x = cx + (rad * cos(a)).toFloat(); val y = cy + (rad * sin(a)).toFloat()
+            if (i == 0) sp.moveTo(x, y) else sp.lineTo(x, y)
+        }
+        sp.close()
+        p.color = k(0xF2FFFFFF)
+        cv.drawPath(sp, p)
+        p.shader = LinearGradient(0f, cy - r, 0f, cy, k(0x88FFFFFF), k(0x00FFFFFF), Shader.TileMode.CLAMP)
+        cv.drawOval(RectF(cx - r * 0.75f, cy - r * 0.95f, cx + r * 0.75f, cy - r * 0.1f), p)
+        p.shader = null
+    }
+}
+
+class TrayIconView(c: Context, private val kind: String) : View(c) {
+    var level = 100
+    var flag = false
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    init {
+        isClickable = true
+        background = StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_pressed), GradientDrawable().apply {
+                setColor(k(0x55FFFFFF)); cornerRadius = 6f
+            })
+        }
+    }
+
+    override fun onDraw(cv: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        p.shader = null
+        when (kind) {
+            "net" -> {
+                val cx = w / 2f; val cy = h * 0.82f
+                p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND; p.strokeWidth = w * 0.09f
+                p.color = if (flag) Color.WHITE else k(0x88FFFFFF)
+                for (i in 1..3) {
+                    val r = w * 0.2f * i
+                    cv.drawArc(RectF(cx - r, cy - r, cx + r, cy + r), 225f, 90f, false, p)
+                }
+                p.style = Paint.Style.FILL
+                cv.drawCircle(cx, cy, w * 0.06f, p)
+                if (!flag) {
+                    p.style = Paint.Style.STROKE; p.color = k(0xFFE04040); p.strokeWidth = w * 0.1f
+                    cv.drawLine(w * 0.6f, h * 0.55f, w * 0.9f, h * 0.9f, p)
+                    cv.drawLine(w * 0.9f, h * 0.55f, w * 0.6f, h * 0.9f, p)
+                }
+            }
+            "vol" -> {
+                p.style = Paint.Style.FILL; p.color = Color.WHITE
+                cv.drawRect(w * 0.12f, h * 0.38f, w * 0.32f, h * 0.62f, p)
+                cv.drawPath(Path().apply {
+                    moveTo(w * 0.32f, h * 0.38f); lineTo(w * 0.58f, h * 0.2f)
+                    lineTo(w * 0.58f, h * 0.8f); lineTo(w * 0.32f, h * 0.62f); close()
+                }, p)
+                p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND; p.strokeWidth = w * 0.08f
+                if (!flag) {
+                    for (i in 1..2) {
+                        val r = w * 0.16f * i
+                        cv.drawArc(RectF(w * 0.58f - r, h * 0.5f - r, w * 0.58f + r, h * 0.5f + r), -45f, 90f, false, p)
+                    }
+                } else {
+                    p.color = k(0xFFE04040)
+                    cv.drawLine(w * 0.68f, h * 0.35f, w * 0.94f, h * 0.65f, p)
+                    cv.drawLine(w * 0.94f, h * 0.35f, w * 0.68f, h * 0.65f, p)
+                }
+            }
+            "bat" -> {
+                p.style = Paint.Style.STROKE; p.strokeWidth = 2f; p.color = Color.WHITE
+                cv.drawRoundRect(RectF(w * 0.08f, h * 0.3f, w * 0.82f, h * 0.7f), 3f, 3f, p)
+                p.style = Paint.Style.FILL
+                cv.drawRect(w * 0.82f, h * 0.42f, w * 0.92f, h * 0.58f, p)
+                p.color = when {
+                    flag -> k(0xFF5BC8F2)
+                    level > 20 -> k(0xFF6FD04B)
+                    else -> k(0xFFE5533D)
+                }
+                val fw = (w * 0.66f) * level / 100f
+                cv.drawRect(w * 0.12f, h * 0.34f, w * 0.12f + fw, h * 0.66f, p)
+            }
+            else -> {
+                p.style = Paint.Style.FILL; p.color = Color.WHITE
+                cv.drawPath(Path().apply {
+                    moveTo(w * 0.25f, h * 0.65f); lineTo(w * 0.5f, h * 0.35f); lineTo(w * 0.75f, h * 0.65f); close()
+                }, p)
+            }
+        }
+    }
+}
+
+class ColumnFlowLayout(c: Context, private val cellW: Int, private val cellH: Int) : ViewGroup(c) {
+    override fun onMeasure(ws: Int, hs: Int) {
+        val cs = MeasureSpec.makeMeasureSpec(cellW, MeasureSpec.EXACTLY)
+        val rs = MeasureSpec.makeMeasureSpec(cellH, MeasureSpec.EXACTLY)
+        for (i in 0 until childCount) getChildAt(i).measure(cs, rs)
+        setMeasuredDimension(MeasureSpec.getSize(ws), MeasureSpec.getSize(hs))
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        val rows = maxOf(1, (b - t - paddingTop - paddingBottom) / cellH)
+        for (i in 0 until childCount) {
+            val col = i / rows; val row = i % rows
+            val x = paddingLeft + col * cellW; val y = paddingTop + row * cellH
+            getChildAt(i).layout(x, y, x + cellW, y + cellH)
+        }
+    }
+}
+=== FILE: app/src/main/java/com/win7/launcher/MainActivity.kt ===
+package com.win7.launcher
+
+import android.app.Activity
+import android.app.ActivityManager
+import android.app.role.RoleManager
+import android.content.BroadcastReceiver
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.SharedPreferences
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
+import android.media.AudioManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.Uri
+import android.os.BatteryManager
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
+import android.provider.Settings
+import android.text.Editable
+import android.text.InputType
+import android.text.TextUtils
+import android.text.TextWatcher
+import android.util.Base64
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowInsets
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.BaseAdapter
+import android.widget.HorizontalScrollView
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ListView
+import android.widget.SeekBar
+import android.widget.TextView
+import android.widget.Toast
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+class AppItem(val label: String, val cn: ComponentName, val icon: Drawable) {
+    val key: String get() = cn.flattenToString()
+    val pkg: String get() = cn.packageName
+}
+
+typealias Act = Pair<String, () -> Unit>
+
+@Suppress("DEPRECATION")
+class MainActivity : Activity() {
+    private lateinit var prefs: SharedPreferences
+    private lateinit var root: FrameLayout
+    private lateinit var ui: FrameLayout
+    private lateinit var wall: WallpaperView
+    private lateinit var desktopLayer: FrameLayout
+    private lateinit var iconsLayout: ColumnFlowLayout
+    private lateinit var gadgetLayer: FrameLayout
+    private lateinit var panelHost: FrameLayout
+    private lateinit var menuHost: FrameLayout
+    private lateinit var orb: OrbView
+    private lateinit var taskApps: LinearLayout
+    private lateinit var clockText: TextView
+    private lateinit var trayNet: TrayIconView
+    private lateinit var trayVol: TrayIconView
+    private lateinit var trayBat: TrayIconView
+    private lateinit var meter: MeterView
+
+    private var apps: List<AppItem> = emptyList()
+    private val recents = ArrayList<String>()
+    private val handler = Handler(Looper.getMainLooper())
+    private var tickCount = 0
+    private var lastX = 0f
+    private var lastY = 0f
+    private var askedDefault = false
+    private var torchOn = false
+    private var desktopHidden = false
+    private val barH: Int get() = dp(44)
+    private val tf = SimpleDateFormat("HH:mm", Locale.getDefault())
+    private val df = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+
+    private val ticker = object : Runnable {
+        override fun run() {
+            tickCount++
+            updateClock()
+            if (tickCount % 3 == 1) updateStatus()
+            handler.postDelayed(this, 1000)
+        }
+    }
+
+    private val pkgReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context?, i: Intent?) { refreshAll() }
+    }
+
+    // ---------------------------------------------------------------- ciclo de vida
+    override fun onCreate(s: Bundle?) {
+        super.onCreate(s)
+        prefs = getSharedPreferences("w7", MODE_PRIVATE)
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.setDecorFitsSystemWindows(false)
+        } else {
+            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+        }
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        loadApps()
+        ensureDefaultPins()
+        buildUi()
+        loadWallpaper()
+        rebuildTaskbar()
+        rebuildDesktop()
+        val f = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_REPLACED)
+            addDataScheme("package")
+        }
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(pkgReceiver, f, Context.RECEIVER_EXPORTED)
+        else registerReceiver(pkgReceiver, f)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        handler.post(ticker)
+        if (!askedDefault) { askedDefault = true; askDefaultLauncher() }
+    }
+
+    override fun onPause() { super.onPause(); handler.removeCallbacks(ticker) }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        try { unregisterReceiver(pkgReceiver) } catch (e: Exception) { }
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        closeMenu(); closePanel()
+        if (desktopHidden) toggleDesktop()
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) { lastX = ev.rawX; lastY = ev.rawY }
+        return super.dispatchTouchEvent(ev)
+    }
+
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun onBackPressed() {
+        if (menuHost.visibility == View.VISIBLE) closeMenu()
+        else if (panelHost.visibility == View.VISIBLE) closePanel()
+    }
+
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun onActivityResult(req: Int, res: Int, data: Intent?) {
+        super.onActivityResult(req, res, data)
+        if (req == 11 && res == RESULT_OK) {
+            val u = data?.data ?: return
+            try { contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (e: Exception) { }
+            prefs.edit().putString("wall", u.toString()).apply()
+            loadWallpaper()
+        }
+    }
+
+    // ---------------------------------------------------------------- dados
+    private fun loadApps() {
+        val pm = packageManager
+        val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        apps = pm.queryIntentActivities(i, 0)
+            .filter { it.activityInfo.packageName != packageName }
+            .map { AppItem(it.loadLabel(pm).toString(), ComponentName(it.activityInfo.packageName, it.activityInfo.name), it.loadIcon(pm)) }
+            .sortedBy { it.label.lowercase() }
+    }
+
+    private fun refreshAll() { loadApps(); rebuildTaskbar(); rebuildDesktop() }
+
+    private fun pins(): List<String> = prefs.getString("pins", "")!!.split(";").filter { it.isNotEmpty() }
+    private fun desk(): List<String> = prefs.getString("desk", "")!!.split(";").filter { it.isNotEmpty() }
+
+    private fun ensureDefaultPins() {
+        if (prefs.contains("pins")) return
+        val pm = packageManager
+        val intents = listOf(
+            Intent(Intent.ACTION_VIEW, Uri.parse("http://www.example.com")),
+            Intent(Intent.ACTION_DIAL),
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MESSAGING),
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_GALLERY),
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MUSIC),
+            Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+        )
+        val keys = ArrayList<String>()
+        for (i in intents) {
+            val pkg = pm.resolveActivity(i, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName ?: continue
+            val a = apps.firstOrNull { it.pkg == pkg } ?: continue
+            if (a.key !in keys) keys.add(a.key)
+        }
+        prefs.edit().putString("pins", keys.joinToString(";")).apply()
+    }
+
+    private fun togglePin(key: String) {
+        val l = pins().toMutableList()
+        if (key in l) l.remove(key) else l.add(key)
+        prefs.edit().putString("pins", l.joinToString(";")).apply()
+        rebuildTaskbar()
+    }
+
+    private fun toggleDesk(key: String) {
+        val l = desk().toMutableList()
+        if (key in l) l.remove(key) else l.add(key)
+        prefs.edit().putString("desk", l.joinToString(";")).apply()
+        rebuildDesktop()
+    }
+
+    private fun frequent(): List<AppItem> {
+        val p = pins().mapNotNull { kk -> apps.find { it.key == kk } }
+        val rest = apps.filter { a -> p.none { it.key == a.key } && prefs.getInt("use_" + a.key, 0) > 0 }
+            .sortedByDescending { prefs.getInt("use_" + it.key, 0) }
+        val l = (p + rest).take(10)
+        return if (l.isEmpty()) apps.take(10) else l
+    }
+
+    private fun launch(a: AppItem) {
+        try {
+            val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(a.cn)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+            startActivity(i)
+            prefs.edit().putInt("use_" + a.key, prefs.getInt("use_" + a.key, 0) + 1).apply()
+            recents.remove(a.key); recents.add(0, a.key)
+            while (recents.size > 4) recents.removeAt(recents.size - 1)
+            closeMenu(); closePanel()
+            rebuildTaskbar()
+        } catch (e: Exception) { toast("Não foi possível abrir") }
+    }
+
+    private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
+
+    private fun tryStart(i: Intent) {
+        try {
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(i)
+            closeMenu(); closePanel()
+        } catch (e: Exception) { toast("Indisponível neste aparelho") }
+    }
+
+    private fun tryStartOr(i: Intent, fallback: Intent) {
+        try {
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(i)
+            closeMenu(); closePanel()
+        } catch (e: Exception) { tryStart(fallback) }
+    }
+
+    private fun openDocs() {
+        val i = Intent(Intent.ACTION_VIEW).setDataAndType(
+            Uri.parse("content://com.android.externalstorage.documents/root/primary"), "vnd.android.document/root")
+        tryStartOr(i, Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"))
+    }
+
+    // ---------------------------------------------------------------- launcher padrão
+    private fun isDefault(): Boolean {
+        val r = packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
+        return r?.activityInfo?.packageName == packageName
+    }
+
+    private fun askDefaultLauncher() {
+        if (isDefault()) return
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                val rm = getSystemService(RoleManager::class.java)
+                if (rm.isRoleAvailable(RoleManager.ROLE_HOME)) {
+                    startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_HOME), 77)
+                    return
+                }
+            }
+            startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
+        } catch (e: Exception) { toast("Abra Configurações > Apps padrão > Início") }
+    }
+
+    // ---------------------------------------------------------------- wallpaper
+    private fun decodeBytes(b: ByteArray): Bitmap? {
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(b, 0, b.size, o)
+        val m = maxOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels)
+        var s = 1
+        while (o.outWidth / (s * 2) >= m && o.outHeight / (s * 2) >= m) s *= 2
+        return BitmapFactory.decodeByteArray(b, 0, b.size, BitmapFactory.Options().apply { inSampleSize = s })
+    }
+
+    private fun loadWallpaper() {
+        var bmp: Bitmap? = null
+        val s = prefs.getString("wall", null)
+        if (s != null) {
+            try { contentResolver.openInputStream(Uri.parse(s))?.use { bmp = decodeBytes(it.readBytes()) } } catch (e: Exception) { }
+        }
+        if (bmp == null) {
+            try {
+                assets.open("wallpaper.b64").use {
+                    val t = it.readBytes().toString(Charsets.UTF_8).trim()
+                    if (t.isNotEmpty()) bmp = decodeBytes(Base64.decode(t, Base64.DEFAULT))
+                }
+            } catch (e: Exception) { }
+        }
+        wall.setImage(bmp)
+    }
+
+    private fun pickWallpaper() {
+        startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 11)
+    }
+
+    // ---------------------------------------------------------------- UI principal
+    private fun buildUi() {
+        root = FrameLayout(this)
+        wall = WallpaperView(this)
+        root.addView(wall, mm())
+        ui = FrameLayout(this)
+        root.addView(ui, mm())
+        root.setOnApplyWindowInsetsListener { _, ins ->
+            if (Build.VERSION.SDK_INT >= 30) {
+                val i = ins.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
+                ui.setPadding(i.left, i.top, i.right, i.bottom)
+            } else {
+                ui.setPadding(ins.systemWindowInsetLeft, ins.systemWindowInsetTop, ins.systemWindowInsetRight, ins.systemWindowInsetBottom)
+            }
+            ins
+        }
+
+        desktopLayer = FrameLayout(this)
+        ui.addView(desktopLayer, FrameLayout.LayoutParams(MATCH, MATCH).apply { bottomMargin = barH })
+        val bg = View(this)
+        bg.setOnLongClickListener { showDesktopMenu(); true }
+        desktopLayer.addView(bg, mm())
+        iconsLayout = ColumnFlowLayout(this, dp(78), dp(88)).apply { setPadding(dp(4), dp(8), 0, 0) }
+        desktopLayer.addView(iconsLayout, mm())
+        gadgetLayer = FrameLayout(this)
+        desktopLayer.addView(gadgetLayer, mm())
+
+        panelHost = FrameLayout(this)
+        panelHost.visibility = View.GONE
+        ui.addView(panelHost, FrameLayout.LayoutParams(MATCH, MATCH).apply { bottomMargin = barH })
+
+        ui.addView(buildTaskbar(), FrameLayout.LayoutParams(MATCH, dp(56), Gravity.BOTTOM))
+
+        menuHost = FrameLayout(this)
+        menuHost.visibility = View.GONE
+        ui.addView(menuHost, mm())
+
+        setContentView(root)
+        buildGadgets()
+    }
+
+    // ---------------------------------------------------------------- barra de tarefas
+    private fun buildTaskbar(): FrameLayout {
+        val f = FrameLayout(this)
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(k(0xC8A9C3E6), k(0xD04B6F9E), k(0xE01E3558))).apply { setStroke(dp(1), k(0xAAFFFFFF)) }
+        }
+        f.addView(bar, FrameLayout.LayoutParams(MATCH, barH, Gravity.BOTTOM))
+        bar.addView(View(this), LinearLayout.LayoutParams(dp(62), 1))
+
+        val sc = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+        }
+        taskApps = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        sc.addView(taskApps, FrameLayout.LayoutParams(WRAP, MATCH))
+        bar.addView(sc, LinearLayout.LayoutParams(0, MATCH, 1f))
+
+        fun tray(kind: String, click: (View) -> Unit): TrayIconView {
+            val t = TrayIconView(this, kind)
+            t.setOnClickListener { click(it) }
+            bar.addView(t, LinearLayout.LayoutParams(dp(22), dp(24)).apply { setMargins(dp(1), 0, dp(1), 0) })
+            return t
+        }
+        tray("up") { menuAbove(it, trayItems()) }
+        trayNet = tray("net") { tryStart(Intent(Settings.ACTION_WIFI_SETTINGS)) }
+        trayVol = tray("vol") { showPanel(volumePanel(), endLp()) }
+        trayBat = tray("bat") { tryStart(Intent(Intent.ACTION_POWER_USAGE_SUMMARY)) }
+
+        clockText = TextView(this).apply {
+            textSize = 11f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setShadowLayer(3f, 0f, 0f, k(0xFF0A1A33))
+            setPadding(dp(6), 0, dp(6), 0)
+            isClickable = true
+            background = pressBg(false)
+            setOnClickListener { showPanel(clockPanel(), endLp()) }
+        }
+        bar.addView(clockText, LinearLayout.LayoutParams(WRAP, MATCH))
+
+        val sliver = View(this).apply {
+            isClickable = true
+            background = StateListDrawable().apply {
+                addState(intArrayOf(android.R.attr.state_pressed), glass(k(0x88FFFFFF), k(0x44FFFFFF), 0f))
+                addState(intArrayOf(), glass(k(0x33FFFFFF), k(0x11FFFFFF), 0f, k(0x88FFFFFF)))
+            }
+            setOnClickListener { toggleDesktop() }
+        }
+        bar.addView(sliver, LinearLayout.LayoutParams(dp(12), MATCH))
+
+        orb = OrbView(this)
+        orb.setOnClickListener { toggleStart() }
+        f.addView(orb, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM or Gravity.START).apply { leftMargin = dp(2) })
+        return f
+    }
+
+    private fun rebuildTaskbar() {
+        taskApps.removeAllViews()
+        val p = pins()
+        val keys = (p + recents.filter { it !in p }).distinct()
+        for (key in keys) {
+            val a = apps.find { it.key == key } ?: continue
+            val running = key in recents
+            val b = FrameLayout(this)
+            b.isClickable = true
+            b.background = taskBtnBg(running)
+            b.setOnClickListener { launch(a) }
+            b.setOnLongClickListener { menuAbove(b, appItems(a)); true }
+            b.addView(ImageView(this).apply { setImageDrawable(a.icon) }, FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
+            taskApps.addView(b, LinearLayout.LayoutParams(dp(42), dp(38)).apply { setMargins(dp(1), 0, dp(1), 0) })
+        }
+    }
+
+    private fun taskBtnBg(running: Boolean): Drawable = StateListDrawable().apply {
+        addState(intArrayOf(android.R.attr.state_pressed), glass(k(0x77FFFFFF), k(0x33FFFFFF), dp(4).toFloat(), k(0xCCFFFFFF)))
+        if (running) addState(intArrayOf(), glass(k(0x44FFFFFF), k(0x11FFFFFF), dp(4).toFloat(), k(0x88FFFFFF)))
+        else addState(intArrayOf(), ColorDrawable(0))
+    }
+
+    private fun pressBg(light: Boolean): Drawable = StateListDrawable().apply {
+        if (light) addState(intArrayOf(android.R.attr.state_pressed), glass(k(0xFFDDEBFF), k(0xFFB6D2F5), dp(3).toFloat(), k(0xFF7DA2CE)))
+        else addState(intArrayOf(android.R.attr.state_pressed), glass(k(0x66FFFFFF), k(0x33FFFFFF), dp(3).toFloat(), k(0x88FFFFFF)))
+        addState(intArrayOf(), ColorDrawable(0))
+    }
+
+    private fun toggleDesktop() {
+        desktopHidden = !desktopHidden
+        desktopLayer.visibility = if (desktopHidden) View.INVISIBLE else View.VISIBLE
+        closeMenu(); closePanel()
+    }
+
+    // ---------------------------------------------------------------- painéis e menus
+    private fun endLp() = FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.END).apply {
+        rightMargin = dp(4); bottomMargin = dp(2)
+    }
+
+    private fun showPanel(v: View, lp: FrameLayout.LayoutParams) {
+        closeMenu()
+        panelHost.removeAllViews()
+        val scrim = View(this)
+        scrim.setOnClickListener { closePanel() }
+        panelHost.addView(scrim, mm())
+        panelHost.addView(v, lp)
+        panelHost.visibility = View.VISIBLE
+        orb.active = false; orb.invalidate()
+        v.alpha = 0f
+        v.animate().alpha(1f).setDuration(140).start()
+    }
+
+    private fun closePanel() {
+        if (!::panelHost.isInitialized) return
+        if (panelHost.visibility == View.VISIBLE) {
+            panelHost.removeAllViews()
+            panelHost.visibility = View.GONE
+            orb.active = false; orb.invalidate()
+            try {
+                (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(root.windowToken, 0)
+            } catch (e: Exception) { }
+        }
+    }
+
+    private fun closeMenu() {
+        if (!::menuHost.isInitialized) return
+        menuHost.removeAllViews()
+        menuHost.visibility = View.GONE
+    }
+
+    private fun mi(t: String, a: () -> Unit): Act = Pair(t, a)
+
+    private fun menuView(items: List<Act>): LinearLayout {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                setColor(k(0xFFF1F1F1)); setStroke(dp(1), k(0xFF979797)); cornerRadius = dp(3).toFloat()
+            }
+            setPadding(dp(2), dp(2), dp(2), dp(2))
+            elevation = dp(8).toFloat()
+        }
+        for ((t, a) in items) {
+            if (t == "-") {
+                val sep = View(this)
+                sep.setBackgroundColor(k(0xFFD6D6D6))
+                box.addView(sep, LinearLayout.LayoutParams(MATCH, dp(1)).apply { setMargins(dp(26), dp(3), dp(4), dp(3)) })
+            } else {
+                val tv = TextView(this)
+                tv.text = t
+                tv.textSize = 13f
+                tv.setTextColor(k(0xFF111111))
+                tv.setPadding(dp(14), dp(9), dp(24), dp(9))
+                tv.background = pressBg(true)
+                tv.isClickable = true
+                tv.setOnClickListener { closeMenu(); a() }
+                box.addView(tv, LinearLayout.LayoutParams(WRAP, WRAP))
+            }
+        }
+        return box
+    }
+
+    private fun showMenu(items: List<Act>, sx: Float, sy: Float, above: Boolean = false) {
+        menuHost.removeAllViews()
+        val m = menuView(items)
+        val loc = IntArray(2)
+        ui.getLocationOnScreen(loc)
+        val ox = loc[0] + ui.paddingLeft; val oy = loc[1] + ui.paddingTop
+        val pw = ui.width - ui.paddingLeft - ui.paddingRight
+        val ph = ui.height - ui.paddingTop - ui.paddingBottom
+        m.measure(View.MeasureSpec.makeMeasureSpec(pw, View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(ph, View.MeasureSpec.AT_MOST))
+        var x = (sx - ox).toInt(); var y = (sy - oy).toInt()
+        if (above) y -= m.measuredHeight
+        x = x.coerceIn(0, maxOf(0, pw - m.measuredWidth))
+        y = y.coerceIn(0, maxOf(0, ph - m.measuredHeight))
+        val scrim = View(this)
+        scrim.setOnClickListener { closeMenu() }
+        menuHost.addView(scrim, mm())
+        menuHost.addView(m, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP or Gravity.START).apply { leftMargin = x; topMargin = y })
+        menuHost.visibility = View.VISIBLE
+    }
+
+    private fun menuAbove(v: View, items: List<Act>) {
+        val l = IntArray(2)
+        v.getLocationOnScreen(l)
+        showMenu(items, l[0].toFloat(), l[1].toFloat(), true)
+    }
+
+    private fun appItems(a: AppItem): List<Act> {
+        val pinned = a.key in pins(); val onDesk = a.key in desk()
+        return listOf(
+            mi("Abrir") { launch(a) },
+            mi("-") { },
+            mi(if (pinned) "Desafixar da barra de tarefas" else "Fixar na barra de tarefas") { togglePin(a.key) },
+            mi(if (onDesk) "Remover da área de trabalho" else "Enviar para a área de trabalho") { toggleDesk(a.key) },
+            mi("-") { },
+            mi("Propriedades") { tryStart(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.pkg))) },
+            mi("Desinstalar") { tryStart(Intent(Intent.ACTION_DELETE, Uri.parse("package:" + a.pkg))) }
+        )
+    }
+
+    private fun trayItems(): List<Act> = listOf(
+        mi("Bluetooth") { tryStart(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) },
+        mi("Localização") { tryStart(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) },
+        mi("Modo avião") { tryStart(Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS)) },
+        mi("Lanterna (ligar/desligar)") { toggleTorch() }
+    )
+
+    private fun powerItems(): List<Act> = listOf(
+        mi("Reiniciar launcher") { recreate() },
+        mi("Trocar de launcher") { tryStart(Intent(Settings.ACTION_HOME_SETTINGS)) },
+        mi("Bloqueio e segurança") { tryStart(Intent(Settings.ACTION_SECURITY_SETTINGS)) }
+    )
+
+    private fun toggleTorch() {
+        try {
+            val cm = getSystemService(CAMERA_SERVICE) as CameraManager
+            val id = cm.cameraIdList.first { cm.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true }
+            torchOn = !torchOn
+            cm.setTorchMode(id, torchOn)
+        } catch (e: Exception) { toast("Lanterna indisponível") }
+    }
+
+    private fun showDesktopMenu() {
+        fun g(n: String, t: String): Act =
+            mi((if (prefs.getBoolean("gad_$n", true)) "✓  " else "     ") + t) {
+                prefs.edit().putBoolean("gad_$n", !prefs.getBoolean("gad_$n", true)).apply()
+                buildGadgets()
+            }
+        showMenu(listOf(
+            mi("Personalizar (escolher papel de parede)") { pickWallpaper() },
+            mi("Restaurar papel de parede padrão") { prefs.edit().remove("wall").apply(); loadWallpaper() },
+            mi("-") { },
+            g("clock", "Relógio"), g("cal", "Calendário"), g("meter", "Medidor de recursos"),
+            mi("-") { },
+            mi("Configurações de exibição") { tryStart(Intent(Settings.ACTION_DISPLAY_SETTINGS)) },
+            mi("Atualizar") { refreshAll(); buildGadgets() },
+            mi("Definir como launcher padrão") { if (isDefault()) toast("Já é o launcher padrão") else askDefaultLauncher() }
+        ), lastX, lastY)
+    }
+
+    // ---------------------------------------------------------------- área de trabalho
+    private fun bmp(kind: String): Drawable = BitmapDrawable(resources, Win7Icons.make(kind, 128))
+
+    private fun selBg(): Drawable = StateListDrawable().apply {
+        addState(intArrayOf(android.R.attr.state_pressed), glass(k(0x665AA0FF), k(0x663C78D8), dp(3).toFloat(), k(0xAAFFFFFF)))
+        addState(intArrayOf(), ColorDrawable(0))
+    }
+
+    private fun deskIcon(d: Drawable, label: String, click: () -> Unit, onLong: (() -> Unit)? = null): View {
+        val v = LinearLayout(this)
+        v.orientation = LinearLayout.VERTICAL
+        v.gravity = Gravity.CENTER_HORIZONTAL
+        v.setPadding(dp(2), dp(4), dp(2), dp(2))
+        v.isClickable = true
+        v.background = selBg()
+        v.setOnClickListener { click() }
+        if (onLong != null) v.setOnLongClickListener { onLong(); true }
+        v.addView(ImageView(this).apply { setImageDrawable(d) }, LinearLayout.LayoutParams(dp(46), dp(46)))
+        v.addView(TextView(this).apply {
+            text = label
+            textSize = 11f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            setShadowLayer(4f, 1f, 1f, Color.BLACK)
+        }, LinearLayout.LayoutParams(MATCH, WRAP))
+        return v
+    }
+
+    private fun rebuildDesktop() {
+        iconsLayout.removeAllViews()
+        iconsLayout.addView(deskIcon(bmp("computer"), "Computador", { tryStart(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)) }))
+        iconsLayout.addView(deskIcon(bmp("net"), "Rede", { tryStart(Intent(Settings.ACTION_WIRELESS_SETTINGS)) }))
+        iconsLayout.addView(deskIcon(bmp("panel"), "Painel de Controle", { tryStart(Intent(Settings.ACTION_SETTINGS)) }))
+        iconsLayout.addView(deskIcon(bmp("bin"), "Lixeira", { tryStart(Intent(Settings.ACTION_MANAGE_ALL_APPLICATIONS_SETTINGS)) }))
+        for (key in desk()) {
+            val a = apps.find { it.key == key } ?: continue
+            iconsLayout.addView(deskIcon(a.icon, a.label, { launch(a) }, { showMenu(appItems(a), lastX, lastY) }))
+        }
+    }
+
+    // ---------------------------------------------------------------- gadgets
+    private fun buildGadgets() {
+        gadgetLayer.removeAllViews()
+        val sw = resources.displayMetrics.widthPixels
+        var y = dp(10)
+        fun add(name: String, w: Int, h: Int, v: View, dark: Boolean) {
+            if (!prefs.getBoolean("gad_$name", true)) return
+            val g = FrameLayout(this)
+            if (dark) g.background = glass(k(0xB0141E2E), k(0xB0243A5A), dp(8).toFloat(), k(0x66FFFFFF))
+            g.setPadding(dp(4), dp(4), dp(4), dp(4))
+            g.addView(v, mm())
+            g.translationX = prefs.getFloat("gx_$name", (sw - w - dp(8)).toFloat())
+            g.translationY = prefs.getFloat("gy_$name", y.toFloat())
+            y += h + dp(10)
+            attachDrag(g, name)
+            gadgetLayer.addView(g, FrameLayout.LayoutParams(w, h))
+        }
+        add("clock", dp(130), dp(130), AnalogClockView(this), false)
+        add("cal", dp(160), dp(160), MonthView(this), true)
+        meter = MeterView(this)
+        add("meter", dp(160), dp(100), meter, true)
+    }
+
+    private fun attachDrag(g: View, name: String) {
+        var dx = 0f
+        var dy = 0f
+        g.setOnTouchListener { v, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    dx = v.translationX - e.rawX; dy = v.translationY - e.rawY
+                    v.bringToFront()
+                    v.parent.requestDisallowInterceptTouchEvent(true)
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val pw = (gadgetLayer.width - v.width).coerceAtLeast(0).toFloat()
+                    val ph = (gadgetLayer.height - v.height).coerceAtLeast(0).toFloat()
+                    v.translationX = (e.rawX + dx).coerceIn(0f, pw)
+                    v.translationY = (e.rawY + dy).coerceIn(0f, ph)
+                }
+                MotionEvent.ACTION_UP -> prefs.edit().putFloat("gx_$name", v.translationX).putFloat("gy_$name", v.translationY).apply()
+            }
+            true
+        }
+    }
+
+    // ---------------------------------------------------------------- status
+    private fun updateClock() {
+        val d = Date()
+        val t = tf.format(d) + "\n" + df.format(d)
+        if (clockText.text.toString() != t) clockText.text = t
+    }
+
+    private fun updateStatus() {
+        val bi = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val lv = bi?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val sc = bi?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+        val bat = if (lv >= 0 && sc > 0) lv * 100 / sc else 0
+        val st = bi?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+        trayBat.level = bat
+        trayBat.flag = st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL
+        trayBat.invalidate()
+        try {
+            val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+            val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+            trayNet.flag = caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        } catch (e: Exception) { trayNet.flag = false }
+        trayNet.invalidate()
+        val am = getSystemService(AUDIO_SERVICE) as AudioManager
+        trayVol.flag = am.isStreamMute(AudioManager.STREAM_MUSIC) || am.getStreamVolume(AudioManager.STREAM_MUSIC) == 0
+        trayVol.invalidate()
+        val mi = ActivityManager.MemoryInfo()
+        (getSystemService(ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(mi)
+        val ram = if (mi.totalMem > 0) 100 - (mi.availMem * 100 / mi.totalMem).toInt() else 0
+        meter.set(ram, bat)
+    }
+
+    // ---------------------------------------------------------------- painéis da bandeja
+    private fun glassPanel(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = glass(k(0xEE4A74A8), k(0xEE1E3D6B), dp(8).toFloat(), k(0xDDFFFFFF))
+        setPadding(dp(12), dp(12), dp(12), dp(12))
+    }
+
+    private fun volumePanel(): View {
+        val am = getSystemService(AUDIO_SERVICE) as AudioManager
+        val box = glassPanel()
+        box.addView(TextView(this).apply { text = "Alto-falantes"; setTextColor(Color.WHITE); textSize = 14f; setTypeface(null, Typeface.BOLD) })
+        val sb = SeekBar(this)
+        sb.max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        sb.progress = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+        sb.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
+                if (fromUser) am.setStreamVolume(AudioManager.STREAM_MUSIC, p, 0)
+            }
+            override fun onStartTrackingTouch(s: SeekBar?) { }
+            override fun onStopTrackingTouch(s: SeekBar?) { updateStatus() }
+        })
+        box.addView(sb, LinearLayout.LayoutParams(dp(220), WRAP).apply { topMargin = dp(10) })
+        val mute = TextView(this)
+        mute.text = "Silenciar / reativar"
+        mute.setTextColor(k(0xFFCFE6FF)); mute.textSize = 13f
+        mute.setPadding(0, dp(10), 0, dp(6))
+        mute.setOnClickListener {
+            am.adjustStreamVolume(AudioManager.STREAM_MUSIC,
+                if (am.isStreamMute(AudioManager.STREAM_MUSIC)) AudioManager.ADJUST_UNMUTE else AudioManager.ADJUST_MUTE, 0)
+            sb.progress = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+            updateStatus()
+        }
+        box.addView(mute)
+        val mixer = TextView(this)
+        mixer.text = "Mixer de volume..."
+        mixer.setTextColor(k(0xFFCFE6FF)); mixer.textSize = 13f
+        mixer.setPadding(0, dp(6), 0, 0)
+        mixer.setOnClickListener { tryStart(Intent(Settings.ACTION_SOUND_SETTINGS)) }
+        box.addView(mixer)
+        return box
+    }
+
+    private fun clockPanel(): View {
+        val box = glassPanel()
+        box.gravity = Gravity.CENTER_HORIZONTAL
+        val dfl = SimpleDateFormat("EEEE, d 'de' MMMM 'de' yyyy", Locale.getDefault())
+        box.addView(TextView(this).apply {
+            text = dfl.format(Date()).replaceFirstChar { it.uppercase() }
+            setTextColor(Color.WHITE); textSize = 13f
+        })
+        box.addView(AnalogClockView(this), LinearLayout.LayoutParams(dp(130), dp(130)).apply { topMargin = dp(8) })
+        box.addView(MonthView(this), LinearLayout.LayoutParams(dp(230), dp(170)).apply { topMargin = dp(8) })
+        box.addView(TextView(this).apply {
+            text = "Alterar configurações de data e hora..."
+            setTextColor(k(0xFFCFE6FF)); textSize = 12f
+            setPadding(0, dp(10), 0, 0)
+            setOnClickListener { tryStart(Intent(Settings.ACTION_DATE_SETTINGS)) }
+        })
+        return box
+    }
+
+    // ---------------------------------------------------------------- menu iniciar
+    private fun toggleStart() {
+        if (panelHost.visibility == View.VISIBLE && orb.active) closePanel() else openStart()
+    }
+
+    private fun openStart() {
+        closeMenu()
+        val w = minOf(resources.displayMetrics.widthPixels - dp(12), dp(440))
+        val h = minOf((resources.displayMetrics.heightPixels * 0.72f).toInt(), dp(520))
+        val m = buildStartMenu()
+        showPanel(m, FrameLayout.LayoutParams(w, h, Gravity.BOTTOM or Gravity.START).apply {
+            leftMargin = dp(4); bottomMargin = dp(2)
+        })
+        orb.active = true; orb.invalidate()
+    }
+
+    inner class AppAdapter : BaseAdapter() {
+        var data: List<AppItem> = emptyList()
+        override fun getCount() = data.size
+        override fun getItem(p: Int): Any = data[p]
+        override fun getItemId(p: Int) = p.toLong()
+
+        private fun makeRow(): LinearLayout {
+            val row = LinearLayout(this@MainActivity)
+            row.orientation = LinearLayout.HORIZONTAL
+            row.gravity = Gravity.CENTER_VERTICAL
+            row.setPadding(dp(8), dp(4), dp(8), dp(4))
+            row.minimumHeight = dp(40)
+            row.background = pressBg(true)
+            val iv = ImageView(this@MainActivity)
+            iv.id = 1
+            row.addView(iv, LinearLayout.LayoutParams(dp(30), dp(30)))
+            val tv = TextView(this@MainActivity)
+            tv.id = 2
+            tv.textSize = 13f
+            tv.setTextColor(k(0xFF1A2A3A))
+            tv.maxLines = 1
+            tv.ellipsize = TextUtils.TruncateAt.END
+            tv.setPadding(dp(10), 0, 0, 0)
+            row.addView(tv, LinearLayout.LayoutParams(0, WRAP, 1f))
+            return row
+        }
+
+        override fun getView(pos: Int, cv: View?, parent: ViewGroup?): View {
+            val row = (cv as? LinearLayout) ?: makeRow()
+            val a = data[pos]
+            row.findViewById<ImageView>(1).setImageDrawable(a.icon)
+            row.findViewById<TextView>(2).text = a.label
+            return row
+        }
+    }
+
+    private fun rightRow(kind: String, label: String, act: () -> Unit): View {
+        val r = LinearLayout(this)
+        r.orientation = LinearLayout.HORIZONTAL
+        r.gravity = Gravity.CENTER_VERTICAL
+        r.setPadding(dp(6), dp(5), dp(6), dp(5))
+        r.isClickable = true
+        r.background = pressBg(false)
+        r.setOnClickListener { act() }
+        r.addView(ImageView(this).apply { setImageDrawable(bmp(kind)) }, LinearLayout.LayoutParams(dp(24), dp(24)))
+        r.addView(TextView(this).apply {
+            text = label
+            textSize = 12f
+            setTextColor(Color.WHITE)
+            maxLines = 2
+            setPadding(dp(8), 0, 0, 0)
+        }, LinearLayout.LayoutParams(0, WRAP, 1f))
+        return r
+    }
+
+    private fun buildStartMenu(): View {
+        var allMode = false
+        val outer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = glass(k(0xEE4A74A8), k(0xEE1E3D6B), dp(10).toFloat(), k(0xDDFFFFFF))
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+        }
+        val left = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = glass(k(0xFFFFFFFF), k(0xFFE9EFF7), dp(6).toFloat(), k(0xFF9AA8BA))
+        }
+        val appAdapter = AppAdapter()
+        val list = ListView(this).apply {
+            divider = null
+            dividerHeight = 0
+            selector = ColorDrawable(0)
+            setPadding(dp(3), dp(3), dp(3), dp(3))
+            clipToPadding = false
+        }
+        list.adapter = appAdapter
+        val allBtn = TextView(this).apply {
+            textSize = 13f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(k(0xFF1B3A63))
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = pressBg(true)
+            isClickable = true
+        }
+        val search = EditText(this).apply {
+            hint = "Pesquisar programas"
+            textSize = 13f
+            isSingleLine = true
+            inputType = InputType.TYPE_CLASS_TEXT
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            setTextColor(Color.BLACK)
+            setHintTextColor(k(0xFF7A8696))
+            background = glass(k(0xFFFFFFFF), k(0xFFF3F6FA), dp(4).toFloat(), k(0xFF8EA2BC))
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+        }
+        fun refresh() {
+            val q = search.text.toString().trim()
+            appAdapter.data = when {
+                q.isNotEmpty() -> apps.filter { it.label.contains(q, true) }
+                allMode -> apps
+                else -> frequent()
+            }
+            appAdapter.notifyDataSetChanged()
+            allBtn.text = if (allMode) "◂  Voltar" else "▸  Todos os programas"
+        }
+        allBtn.setOnClickListener { allMode = !allMode; search.setText(""); refresh() }
+        search.addTextChangedListener(object : TextWatcher {
+            override fun afterTextChanged(s: Editable?) { refresh() }
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) { }
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) { }
+        })
+        search.setOnEditorActionListener { _, _, _ ->
+            appAdapter.data.firstOrNull()?.let { launch(it) }
+            true
+        }
+        list.setOnItemClickListener { _, _, p, _ -> launch(appAdapter.data[p]) }
+        list.setOnItemLongClickListener { _, _, p, _ -> showMenu(appItems(appAdapter.data[p]), lastX, lastY); true }
+        refresh()
+
+        left.addView(list, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        val line = View(this)
+        line.setBackgroundColor(k(0xFFC5CFDD))
+        left.addView(line, LinearLayout.LayoutParams(MATCH, dp(1)))
+        left.addView(allBtn, LinearLayout.LayoutParams(MATCH, WRAP))
+        left.addView(search, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(6), dp(2), dp(6), dp(6)) })
+        outer.addView(left, LinearLayout.LayoutParams(0, MATCH, 1.25f))
+
+        val right = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(4), dp(2), dp(2), dp(2))
+        }
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), dp(2), dp(4), dp(8))
+        }
+        head.addView(ImageView(this).apply { setImageDrawable(bmp("user")) }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        head.addView(TextView(this).apply {
+            text = Settings.Global.getString(contentResolver, "device_name") ?: Build.MODEL
+            textSize = 14f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            maxLines = 2
+            setPadding(dp(8), 0, 0, 0)
+        }, LinearLayout.LayoutParams(0, WRAP, 1f))
+        right.addView(head)
+        right.addView(rightRow("docs", "Documentos") { openDocs() })
+        right.addView(rightRow("pics", "Imagens") { tryStart(Intent(Intent.ACTION_VIEW, MediaStore.Images.Media.EXTERNAL_CONTENT_URI)) })
+        right.addView(rightRow("music", "Músicas") { tryStart(Intent(Intent.ACTION_VIEW, MediaStore.Audio.Media.EXTERNAL_CONTENT_URI)) })
+        right.addView(rightRow("computer", "Computador") { tryStart(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)) })
+        right.addView(rightRow("panel", "Painel de Controle") { tryStart(Intent(Settings.ACTION_SETTINGS)) })
+        right.addView(rightRow("bt", "Dispositivos e Impressoras") { tryStart(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) })
+        right.addView(rightRow("def", "Programas Padrão") { tryStart(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) })
+        right.addView(rightRow("help", "Ajuda e Suporte") { tryStart(Intent(Intent.ACTION_VIEW, Uri.parse("https://support.google.com/android"))) })
+        right.addView(View(this), LinearLayout.LayoutParams(MATCH, 0, 1f))
+        val off = TextView(this).apply {
+            text = "Desligar  ▸"
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            background = glass(k(0xFF59677B), k(0xFF18202C), dp(4).toFloat(), k(0xAAFFFFFF))
+            isClickable = true
+        }
+        off.setOnClickListener { menuAbove(off, powerItems()) }
+        right.addView(off, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(dp(4), dp(4), 0, dp(2)) })
+        outer.addView(right, LinearLayout.LayoutParams(0, MATCH, 0.85f).apply { leftMargin = dp(6) })
+        return outer
+    }
+}
