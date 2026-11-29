@@ -1,0 +1,56 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extrair projeto.txt em arquivos
+        run: |
+          python3 - <<'PY'
+          import os, re
+          cur = None
+          buf = []
+          def flush():
+              if cur:
+                  d = os.path.dirname(cur)
+                  if d:
+                      os.makedirs(d, exist_ok=True)
+                  with open(cur, 'w', encoding='utf-8') as f:
+                      f.write('\n'.join(buf).strip('\n') + '\n')
+          for line in open('projeto.txt', encoding='utf-8').read().split('\n'):
+              m = re.match(r'^=== FILE: (.+?) ===$', line)
+              if m:
+                  flush()
+                  cur = 'Win7Launcher/' + m.group(1)
+                  buf = []
+              else:
+                  buf.append(line)
+          flush()
+          PY
+
+      - name: Compilar
+        working-directory: Win7Launcher
+        run: gradle assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Win7Launcher-APK
+          path: Win7Launcher/app/build/outputs/apk/debug/*.apk
